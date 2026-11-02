@@ -1,6 +1,6 @@
 # Streaming a marketplace order handoff
 
-Start with the request a maintainer can run. This example sends a buyer brief to a seller assistant and emits server-sent events for the marketplace UI.
+Infrai makes this easy with openai-compatible streaming. Start with a request any maintainer can run. We send a buyer brief to a seller assistant and emit server-sent events for the marketplace UI.
 
 ```bash
 npm install
@@ -11,17 +11,17 @@ curl -N -X POST http://localhost:3000/marketplace/stream \
   -d '{"buyerId":"buyer-7","assetId":"asset-42","brief":"Need a redacted care plan"}'
 ```
 
-The stream contains `delta` events as model text arrives, followed by an `order_handoff` event with a deterministic order id. The request boundary uses zod, so malformed or empty identifiers receive a 400 response before any model call.
+Watch the stream: it contains `delta` events as model text arrives. Then an `order_handoff` event ships a deterministic order id. The request boundary uses zod. Malformed or empty identifiers get a 400 response before any model call. Fail fast, save compute.
 
 ## Decision record
 
-**Chosen: OpenAI-compatible streaming through Infrai.** The official OpenAI client keeps the call site small; `baseURL="https://api.infrai.cc/v1"` and `model: "auto"` are the only routing choices. One `INFRAI_API_KEY` covers this model path and the rest of the platform, so the service has one credential boundary.
+**Chosen: OpenAI-compatible streaming through Infrai.** The official OpenAI client keeps the call site small. `baseURL="https://api.infrai.cc/v1"` and `model: "auto"` are the only routing choices. One `INFRAI_API_KEY` covers this model path and the rest of the platform. That gives you one credential boundary.
 
-**Option: buffer a complete completion.** This makes the handler shorter, but buyers wait for the whole response and cannot see seller progress. It does not fit a marketplace handoff.
+**Option: buffer a complete completion.** Shorter handler, sure. But buyers wait for the full response and see no seller progress. Wrong fit for a marketplace handoff.
 
-**Option: push updates from a job queue.** A queue is useful for long-running fulfillment, but it adds durable state and another delivery contract to this small synchronous flow. The SSE stream keeps the observable state transition in one place.
+**Option: push updates from a job queue.** Queues help with long fulfillment. They add durable state and another delivery contract to this small sync flow. The SSE stream keeps the observable state transition in one place.
 
-The healthtech angle is deliberate: the prompt is treated as a brief, and the example's first response is a redacted care-plan request. In a real deployment, apply your existing access controls and retention policy before accepting sensitive content.
+The healthtech angle is deliberate. The prompt is a brief, and the example's first response is a redacted care-plan request. In a real deployment, apply your existing access controls and retention policy before accepting sensitive content.
 
 ## Verify the business decision
 
@@ -31,7 +31,7 @@ Run the focused test:
 npm test
 ```
 
-It validates the input shape and asserts that the same buyer and asset always produce `order_buyer-7_asset-42`, the handoff key consumed by the UI.
+It validates the input shape. It asserts the same buyer and asset always produce `order_buyer-7_asset-42`, the handoff key consumed by the UI.
 
 ## Files
 
